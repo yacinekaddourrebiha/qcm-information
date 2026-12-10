@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM AGOrA : Mettre à jour l'information</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5b6478;--line:#dfe3ee;--brand:#5b3a9b;--brand-ink:#fff;--ok:#1c7c4a;--okbg:#e4f5ec;--ko:#b3261e;--kobg:#fbe8e6;--warn:#8a5a00;--warnbg:#fff3d6}
+@media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1b1e28;--ink:#eef0f6;--muted:#a3abbd;--line:#2c3140;--brand:#a98bf0;--brand-ink:#14101f;--ok:#6fd49a;--okbg:#16301f;--ko:#ff8b82;--kobg:#3a1a18;--warn:#f2c46a;--warnbg:#3a2d10}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 4px}
+h2{font-size:1.1rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.rules{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.rules ul{margin:6px 0 0;padding-left:20px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+button{font:inherit;font-weight:700;padding:12px 18px;border-radius:12px;border:0;background:var(--brand);color:var(--brand-ink);cursor:pointer;width:100%;margin-top:10px}
+button.alt{background:transparent;color:var(--brand);border:2px solid var(--brand)}
+button:disabled{opacity:.5}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
+.pill{padding:2px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.pill.bad{background:var(--kobg);color:var(--ko);border-color:transparent;font-weight:700}
+.q{margin:0 0 14px}
+.qn{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.qt{font-weight:600;margin:2px 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:6px 0;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--bg)}
+.opt input{margin-top:4px;flex:none;width:18px;height:18px}
+.opt:has(input:checked){border-color:var(--brand);outline:2px solid var(--brand)}
+.num{display:flex;align-items:center;gap:8px}
+.num input{max-width:160px}
+.res.ok{background:var(--okbg);border-color:transparent}
+.res.ko{background:var(--kobg);border-color:transparent}
+.expl{font-size:.92rem;color:var(--muted);margin-top:6px}
+.score{font-size:2.2rem;font-weight:800;margin:0}
+.hidden{display:none}
+.toast{position:fixed;left:12px;right:12px;bottom:14px;max-width:696px;margin:0 auto;background:var(--ko);color:#fff;padding:12px 14px;border-radius:12px;font-weight:700;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+small{color:var(--muted)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="intro">
+  <h1>QCM : Mettre à jour l'information</h1>
+  <p class="sub">1re Bac Pro AGOrA · Activité 1.3 · 20 questions · environ 10 minutes</p>
+  <div class="card rules">
+    <h2>Règles à lire avant de commencer</h2>
+    <ul>
+      <li><b>Chaque fois que tu quittes cette page</b> (changer d'application, ouvrir un autre onglet, verrouiller le téléphone), tu perds <b>1 point</b>.</li>
+      <li>Une question = 1 point. Note finale = bonnes réponses − sorties de page (minimum 0).</li>
+      <li>À la fin, tu dois <b>envoyer ton récapitulatif par e-mail</b> au professeur : sans envoi, ta note n'est pas prise en compte.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <label for="nom">Nom</label>
+    <input id="nom" type="text" autocomplete="off" autocapitalize="characters">
+    <label for="prenom">Prénom</label>
+    <input id="prenom" type="text" autocomplete="off" autocapitalize="words">
+    <label for="classe">Classe</label>
+    <input id="classe" type="text" value="1re AGOrA" autocomplete="off">
+    <button id="start">Commencer le QCM</button>
+    <small id="err" class="hidden" style="color:var(--ko);display:block;margin-top:8px"></small>
+  </div>
+</section>
+
+<section id="quiz" class="hidden">
+  <div class="bar"><span class="pill" id="prog">0 / 20</span><span class="pill" id="exits">Sorties de page : 0</span></div>
+  <div id="qs" style="margin-top:14px"></div>
+  <div class="card">
+    <div class="qn">Mise en situation (non notée automatiquement, vue par le professeur)</div>
+    <div class="qt">Ton tuteur te transmet un mail : le fournisseur METAL CONCEPT annonce sa nouvelle adresse mail, une adresse Gmail. Ce fournisseur n'est pas dans le fichier. Que fais-tu ?</div>
+    <textarea id="libre" maxlength="500" placeholder="Réponds en 2 ou 3 phrases."></textarea>
+  </div>
+  <button id="submit">Terminer et voir ma note</button>
+</section>
+
+<section id="result" class="hidden">
+  <div class="card">
+    <div class="qn">Ta note</div>
+    <p class="score" id="final"></p>
+    <p id="detail" class="sub"></p>
+  </div>
+  <div class="card rules">
+    <h2>Dernière étape : envoie ton résultat</h2>
+    <p style="margin:0">Appuie sur le bouton pour ouvrir ta messagerie avec le récapitulatif déjà écrit, puis envoie-le à&nbsp;:</p>
+    <p class="mono" style="font-weight:700;margin:6px 0">kaddour.rebiha.yacine13@gmail.com</p>
+    <button id="mail">Envoyer par e-mail au professeur</button>
+    <button id="copy" class="alt">Copier le récapitulatif</button>
+    <small id="copied" class="hidden" style="display:block;margin-top:8px">Récapitulatif copié.</small>
+  </div>
+  <div id="corr"></div>
+</section>
+
+</div>
+<div id="toast" class="toast hidden" role="alert"></div>
+
+<script>
+(function(){
+"use strict";
+var TEACHER="kaddour.rebiha.yacine13@gmail.com";
+var KEY="agora_qcm_maj_info_v1";
+
+var Q=[
+{t:"qcm",q:"Le système d'information (SI) est :",o:["un logiciel de comptabilité","l'ensemble des ressources organisées pour collecter, traiter, stocker et diffuser l'information","le réseau informatique de l'entreprise uniquement","l'ensemble des salariés de l'entreprise"],a:1,e:"Le SI regroupe personnel, matériel, logiciels, données et procédures."},
+{t:"qcm",q:"Laquelle de ces propositions n'est PAS une ressource du SI ?",o:["Les procédures","Les logiciels","Le capital de l'entreprise","Les données"],a:2,e:"Les ressources du SI : personnel, matériel, logiciels, données, procédures."},
+{t:"qcm",q:"Un message vocal laissé sur le répondeur est une donnée :",o:["textuelle","numérique","visuelle","sonore"],a:3,e:"Les quatre types de données : textuelles, numériques, visuelles, sonores."},
+{t:"qcm",q:"Axel sauvegarde la commande sur le réseau (GED). Quel rôle du SI illustre-t-il ?",o:["Collecter","Traiter","Stocker","Diffuser"],a:2,e:"Stocker, c'est sauvegarder et archiver pour une utilisation ultérieure."},
+{t:"qcm",q:"Axel établit la commande à l'aide du PGI. Quel rôle du SI illustre-t-il ?",o:["Collecter","Traiter","Stocker","Diffuser"],a:1,e:"Traiter, c'est effectuer des opérations : tri, classement, calcul, synthèse."},
+{t:"qcm",q:"La qualité « pertinence » du SI signifie que l'information est :",o:["sauvegardée contre les attaques","transmise uniquement aux personnes intéressées","diffusée très vite","protégée par le secret professionnel"],a:1,e:"Sécurité = sauvegardes ; confidentialité = secret professionnel ; rapidité = circulation vite."},
+{t:"qcm",q:"La qualité « sécurité » du SI consiste à :",o:["transmettre l'information à tous","faire des sauvegardes pour éviter la malveillance et les attaques","réduire le nombre de salariés","imprimer tous les documents"],a:1,e:"La sécurité protège les données (sauvegardes, accès contrôlés)."},
+{t:"qcm",q:"Quelle est la conséquence la plus probable d'informations qui ne sont pas à jour ?",o:["Une baisse des impôts","Des erreurs, de mauvaises décisions et des pertes d'argent","Une hausse automatique du chiffre d'affaires","Aucune conséquence"],a:1,e:"Données périmées = erreurs de livraison ou de facturation, mauvaises décisions, clients mécontents."},
+{t:"qcm",q:"À quelle fréquence la comptable met-elle à jour les enregistrements comptables ?",o:["Tous les jours","Toutes les semaines","Chaque semestre","Chaque année"],a:0,e:"Laurence enregistre les opérations comptables chaque jour."},
+{t:"qcm",q:"Quel service met à jour les bulletins de paie, chaque mois ?",o:["Production","Commercial","Ressources humaines","Comptabilité uniquement"],a:2,e:"Les RH établissent les paies mensuelles à partir des relevés d'heures."},
+{t:"qcm",q:"La déclaration fiscale et sociale est mise à jour :",o:["chaque jour","chaque mois","chaque semestre","chaque année"],a:3,e:"Elle est établie chaque année par la comptabilité."},
+{t:"qcm",q:"Un PGI (progiciel de gestion intégré) est :",o:["un tableur très complet","un logiciel composé de modules reliés à une base de données commune","un réseau social d'entreprise","un type de graphique"],a:1,e:"Une information saisie une fois est disponible dans tous les modules."},
+{t:"qcm",q:"Dans quel module du PGI sauvegarde-t-on les CV et les lettres de motivation des employés ?",o:["Ventes","Achats","Comptabilité","GED"],a:3,e:"La GED (gestion électronique des documents) sert à sauvegarder et classer les documents."},
+{t:"qcm",q:"Dans quel module réalise-t-on le devis d'un client ?",o:["Ventes","Achats","Entrepôt","Ressources humaines"],a:0,e:"Le module Ventes gère devis, commandes et factures clients."},
+{t:"qcm",q:"Un fournisseur est en liquidation et a cessé son activité. Quelle opération réalise-t-on dans le fichier fournisseurs ?",o:["Création","Mise à jour de son adresse","Suppression (avec archivage)","Aucune opération"],a:2,e:"Exemple : la SCEI des Prés verts. On supprime la fiche en archivant l'historique."},
+{t:"vf",q:"Je reçois un mail douteux qui change les coordonnées bancaires d'un fournisseur : je peux les modifier immédiatement dans le fichier.",a:false,e:"Faux. On vérifie par un autre canal (téléphone) et on rend compte au responsable : c'est une fraude courante."},
+{t:"vf",q:"Le Siret est composé du Siren (9 chiffres) suivi de 5 chiffres qui identifient l'établissement.",a:true,e:"Vrai. Exemple : Siren 301 896 619 + 00014 = Siret 301 896 619 00014."},
+{t:"vf",q:"Un écart négatif entre le CA réalisé et le CA prévisionnel signifie que l'objectif est dépassé.",a:false,e:"Faux. Écart négatif = en dessous du prévisionnel, donc objectif non atteint."},
+{t:"num",q:"Un commercial prévoyait 20 000 € de CA et en a réalisé 23 000 €. Quel est l'écart en valeur ? (écart = réalisé − prévisionnel)",a:3000,unit:"€",e:"23 000 − 20 000 = +3 000 €."},
+{t:"num",q:"Un commercial prévoyait 24 000 € de CA et en a réalisé 21 600 €. Quel est l'écart en % ? (écart ÷ prévisionnel × 100)",a:-10,unit:"%",e:"(21 600 − 24 000) ÷ 24 000 × 100 = −10 %."}
+];
+
+function $(id){return document.getElementById(id)}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+try{ if(/[?&]reset=1/.test(location.search)){localStorage.removeItem(KEY)} }catch(e){}
+
+var S=load()||{started:false,submitted:false,nom:"",prenom:"",classe:"",seed:Math.floor(Math.random()*1e9),answers:{},exits:[],libre:"",startedAt:0,endedAt:0};
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffled(n,r){var a=[],i,j,t;for(i=0;i<n;i++)a.push(i);for(i=n-1;i>0;i--){j=Math.floor(r()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmtTime(ts){var d=new Date(ts);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)}
+function show(id){["intro","quiz","result"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});window.scrollTo(0,0)}
+
+function parseNum(v){
+  if(v==null)return NaN;
+  var s=String(v).replace(/−/g,"-").replace(/\s/g,"").replace(",",".").replace(/[^0-9.\-+]/g,"");
+  return s===""?NaN:parseFloat(s);
+}
+function isRight(i){
+  var q=Q[i],a=S.answers[i];
+  if(a===undefined||a==="")return false;
+  if(q.t==="qcm")return a===q.a;
+  if(q.t==="vf")return a===q.a;
+  var n=parseNum(a);return !isNaN(n)&&Math.abs(n-q.a)<0.01;
+}
+function raw(){var c=0;for(var i=0;i<Q.length;i++)if(isRight(i))c++;return c}
+function finalScore(){return Math.max(0,raw()-S.exits.length)}
+function answered(){var c=0;for(var i=0;i<Q.length;i++){var a=S.answers[i];if(a!==undefined&&a!=="")c++}return c}
+
+function renderQuiz(){
+  var r=rng(S.seed),html="";
+  Q.forEach(function(q,i){
+    html+='<div class="card q"><div class="qn">Question '+(i+1)+' / '+Q.length+'</div><div class="qt">'+esc(q.q)+'</div>';
+    if(q.t==="qcm"){
+      var order=shuffled(q.o.length,r);
+      order.forEach(function(k){
+        html+='<label class="opt"><input type="radio" name="q'+i+'" value="'+k+'"'+(S.answers[i]===k?" checked":"")+'><span>'+esc(q.o[k])+'</span></label>';
+      });
+    }else if(q.t==="vf"){
+      html+='<label class="opt"><input type="radio" name="q'+i+'" value="true"'+(S.answers[i]===true?" checked":"")+'><span>Vrai</span></label>';
+      html+='<label class="opt"><input type="radio" name="q'+i+'" value="false"'+(S.answers[i]===false?" checked":"")+'><span>Faux</span></label>';
+    }else{
+      html+='<div class="num"><input type="text" inputmode="decimal" data-n="'+i+'" value="'+esc(S.answers[i]||"")+'" placeholder="Ta réponse"><b>'+q.unit+'</b></div>';
+    }
+    html+='</div>';
+  });
+  $("qs").innerHTML=html;
+  $("libre").value=S.libre||"";
+  updateBar();
+}
+function updateBar(){
+  $("prog").textContent=answered()+" / "+Q.length+" répondues";
+  var n=S.exits.length,e=$("exits");
+  e.textContent="Sorties de page : "+n+(n?" (−"+n+" pt)":"");
+  e.classList.toggle("bad",n>0);
+}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.add("hidden")},5000)}
+
+document.addEventListener("change",function(ev){
+  var t=ev.target;if(!S.started||S.submitted)return;
+  if(t.type==="radio"&&/^q\d+$/.test(t.name)){
+    var i=+t.name.slice(1),q=Q[i];
+    S.answers[i]=q.t==="vf"?(t.value==="true"):parseInt(t.value,10);
+    save();updateBar();
+  }
+});
+document.addEventListener("input",function(ev){
+  var t=ev.target;if(!S.started||S.submitted)return;
+  if(t.dataset&&t.dataset.n!==undefined){S.answers[+t.dataset.n]=t.value;save();updateBar()}
+  if(t.id==="libre"){S.libre=t.value;save()}
+});
+
+/* Détection de sortie de page : uniquement quand la page est réellement masquée
+   (changement d'appli ou d'onglet, verrouillage). L'ouverture du clavier ne compte pas. */
+var lastExit=0;
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"&&S.started&&!S.submitted){
+    var now=Date.now();
+    if(now-lastExit<1500)return;
+    lastExit=now;
+    S.exits.push(now);save();updateBar();
+  }else if(document.visibilityState==="visible"&&S.started&&!S.submitted&&S.exits.length){
+    toast("−1 point : tu as quitté la page ("+S.exits.length+" sortie"+(S.exits.length>1?"s":"")+").");
+  }
+});
+
+$("start").addEventListener("click",function(){
+  var nom=$("nom").value.trim(),prenom=$("prenom").value.trim(),classe=$("classe").value.trim();
+  var err=$("err");
+  if(!nom||!prenom){err.textContent="Écris ton nom et ton prénom pour commencer.";err.classList.remove("hidden");return}
+  S.nom=nom;S.prenom=prenom;S.classe=classe;S.started=true;S.startedAt=Date.now();save();
+  renderQuiz();show("quiz");
+});
+
+$("submit").addEventListener("click",function(){
+  var missing=Q.length-answered();
+  if(missing>0&&!confirm("Il te reste "+missing+" question(s) sans réponse. Terminer quand même ?"))return;
+  S.libre=$("libre").value;
+  S.submitted=true;S.endedAt=Date.now();save();
+  renderResult();show("result");
+});
+
+function recap(){
+  var L=[];
+  L.push("QCM AGOrA - Mettre à jour l'information");
+  L.push("Nom : "+S.nom+" "+S.prenom);
+  L.push("Classe : "+S.classe);
+  L.push("Date : "+new Date(S.endedAt).toLocaleString("fr-FR"));
+  L.push("Bonnes réponses : "+raw()+" / "+Q.length);
+  L.push("Sorties de page : "+S.exits.length+(S.exits.length?" (à "+S.exits.map(fmtTime).join(", ")+")":""));
+  L.push("NOTE FINALE : "+finalScore()+" / "+Q.length);
+  var d=[];
+  for(var i=0;i<Q.length;i++){
+    var q=Q[i],a=S.answers[i],g;
+    if(a===undefined||a==="")g="-";
+    else if(q.t==="qcm")g="ABCD".charAt(a);
+    else if(q.t==="vf")g=a?"V":"F";
+    else g=String(a);
+    d.push((i+1)+":"+g+(isRight(i)?"+":"x"));
+  }
+  L.push("Détail (+ juste, x faux, lettre = option d'origine) : "+d.join(" "));
+  L.push("Mise en situation : "+(S.libre||"(vide)"));
+  return L.join("\n");
+}
+
+function renderResult(){
+  var f=finalScore(),n=S.exits.length;
+  $("final").textContent=f+" / "+Q.length;
+  $("detail").textContent=raw()+" bonne"+(raw()>1?"s":"")+" réponse"+(raw()>1?"s":"")+" sur "+Q.length+(n?" − "+n+" sortie"+(n>1?"s":"")+" de page":" · aucune sortie de page");
+  var h='<h2 style="margin:6px 0 10px">Correction</h2>';
+  Q.forEach(function(q,i){
+    var ok=isRight(i),a=S.answers[i],mine,good;
+    if(q.t==="qcm"){mine=(a===undefined?"pas de réponse":q.o[a]);good=q.o[q.a]}
+    else if(q.t==="vf"){mine=(a===undefined?"pas de réponse":(a?"Vrai":"Faux"));good=q.a?"Vrai":"Faux"}
+    else{mine=(a===undefined||a===""?"pas de réponse":a+" "+q.unit);good=(q.a>0?"+":"")+q.a+" "+q.unit}
+    h+='<div class="card res '+(ok?"ok":"ko")+'"><div class="qn">Question '+(i+1)+(ok?" · juste":" · faux")+'</div><div class="qt">'+esc(q.q)+'</div>'
+      +(ok?'':'<div>Ta réponse : '+esc(mine)+'</div>')
+      +'<div><b>Bonne réponse : '+esc(good)+'</b></div><div class="expl">'+esc(q.e)+'</div></div>';
+  });
+  $("corr").innerHTML=h;
+}
+
+$("mail").addEventListener("click",function(){
+  var subj="QCM AGOrA - "+S.nom+" "+S.prenom+" - "+finalScore()+"/"+Q.length;
+  location.href="mailto:"+TEACHER+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(recap());
+});
+$("copy").addEventListener("click",function(){
+  var txt=recap(),done=function(){$("copied").classList.remove("hidden")};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback)}else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){}document.body.removeChild(ta)}
+});
+
+if(S.submitted){renderResult();show("result")}
+else if(S.started){renderQuiz();show("quiz")}
+})();
+</script>
+</body>
+</html>
